@@ -1,0 +1,228 @@
+{% extends "admin/index.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <style>
+        .admin-welcome {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .admin-stats {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+        .quick-actions {
+            margin: 20px 0;
+        }
+        .action-btn {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background 0.2s ease;
+        }
+        .action-btn:hover {
+            background: #5a6fd8;
+            color: white;
+            text-decoration: none;
+        }
+        .recent-activity {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .admin-emoji {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="admin-welcome">
+        <h2>
+            <span class="admin-emoji">👋</span>
+            {% if user.username == 'sathvika' %}
+                Hey, Welcome Sathvika! 
+            {% elif user.username == 'lokesh' %}
+                Welcome back, Lokesh!
+            {% else %}
+                Welcome, {{ user.get_full_name|default:user.username }}!
+            {% endif %}
+        </h2>
+        <p>
+            {% if user.username == 'sathvika' %}
+                You're logged in as the <strong>ConvoCode Administrator</strong>. From here you can manage chat rooms, monitor user activity, and keep the platform running smoothly.
+            {% else %}
+                You have admin access to the ConvoCode chat platform.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="admin-stats">
+        <div class="stat-card" onclick="location.href='{% url 'admin:chat_room_changelist' %}'">
+            <div class="stat-number" id="room-count">0</div>
+            <div class="stat-label">Total Chat Rooms</div>
+        </div>
+        <div class="stat-card" onclick="location.href='{% url 'admin:chat_message_changelist' %}'">
+            <div class="stat-number" id="message-count">0</div>
+            <div class="stat-label">Total Messages</div>
+        </div>
+        <div class="stat-card" onclick="location.href='{% url 'admin:auth_user_changelist' %}'">
+            <div class="stat-number" id="user-count">0</div>
+            <div class="stat-label">Registered Users</div>
+        </div>
+        <div class="stat-card" onclick="location.href='/api/rooms/available/'">
+            <div class="stat-number" id="active-rooms">0</div>
+            <div class="stat-label">Active Rooms Today</div>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h3><span class="admin-emoji">⚡</span>Quick Actions</h3>
+        <a href="{% url 'admin:chat_room_add' %}" class="action-btn">
+            ➕ Create New Room
+        </a>
+        <a href="{% url 'admin:auth_user_add' %}" class="action-btn">
+            👤 Add New User
+        </a>
+        <a href="{% url 'admin:chat_message_changelist' %}?o=-1" class="action-btn">
+            💬 View Recent Messages
+        </a>
+        <a href="{% url 'admin:chat_room_changelist' %}?o=-1" class="action-btn">
+            🏠 View Recent Rooms
+        </a>
+        <a href="/" target="_blank" class="action-btn">
+            🌐 View Live Site
+        </a>
+    </div>
+
+    <div class="recent-activity">
+        <h3><span class="admin-emoji">📊</span>Platform Status</h3>
+        <div id="platform-status">
+                <p style="color: #228B22;"><strong>System Status:</strong> All services running normally</p>
+                <p style="color: #222;"><strong>Performance:</strong> Response time optimal</p>
+                <p style="color: #222;"><strong>Security:</strong> All admin sessions secure</p>
+                <p style="color: #222;"><strong>Database:</strong> Connection stable</p>
+        </div>
+    </div>
+
+    {% if user.username == 'sathvika' %}
+    <div class="recent-activity">
+        <h3><span class="admin-emoji">💡</span>Admin Tips for Sathvika</h3>
+        <style>
+            .recent-activity {
+                background: #fff !important;
+                color: #222 !important;
+                border-radius: 12px;
+                margin-bottom: 24px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                padding: 24px;
+            }
+            .admin-emoji {
+                font-size: 1.5em;
+            }
+            .recent-activity h3, .recent-activity p, .recent-activity ul, .recent-activity li, .recent-activity strong, .recent-activity span {
+                color: #222 !important;
+                opacity: 1 !important;
+                font-weight: 600 !important;
+            }
+            .recent-activity p {
+                margin-bottom: 8px;
+            }
+        </style>
+            // Fetch room count
+            fetch('/admin/chat/room/')
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const resultCount = doc.querySelector('.paginator .this-page-links');
+                    if (resultCount) {
+                        document.getElementById('room-count').textContent = resultCount.textContent.split(' ')[0] || '0';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('room-count').textContent = 'N/A';
+                });
+
+            // Fetch message count  
+            fetch('/admin/chat/message/')
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const resultCount = doc.querySelector('.paginator .this-page-links');
+                    if (resultCount) {
+                        document.getElementById('message-count').textContent = resultCount.textContent.split(' ')[0] || '0';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('message-count').textContent = 'N/A';
+                });
+
+            // Fetch user count
+            fetch('/admin/auth/user/')
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const resultCount = doc.querySelector('.paginator .this-page-links');
+                    if (resultCount) {
+                        document.getElementById('user-count').textContent = resultCount.textContent.split(' ')[0] || '0';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('user-count').textContent = 'N/A';
+                });
+
+            // Fetch active rooms
+            fetch('/api/rooms/available/')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('active-rooms').textContent = data.length || '0';
+                })
+                .catch(() => {
+                    document.getElementById('active-rooms').textContent = 'N/A';
+                });
+        });
+    </script>
+
+    {{ block.super }}
+{% endblock %}

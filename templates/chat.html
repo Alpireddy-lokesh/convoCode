@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room - ConvoCode</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    {% load static %}
+    <link href="{% static 'css/style.css' %}?v={{ timestamp }}" rel="stylesheet">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <script>
+        // Force reload by adding timestamp
+        const timestamp = new Date().getTime();
+        console.log('Loading with timestamp:', timestamp);
+    </script>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Chat Header with WhatsApp Style -->
+        <div class="chat-header">
+            <div class="container-fluid">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <a href="/" class="text-white text-decoration-none me-3">
+                            <i class="bi bi-arrow-left fs-5"></i>
+                        </a>
+                        <!-- FORCED PROFILE SECTION - NO CACHE -->
+                        <div style="display: flex; align-items: center;">
+                            <div style="width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #FF6B6B, #4ECDC4); display: flex; align-items: center; justify-content: center; margin-right: 15px;">
+                                <span style="font-size: 24px; color: white;">�</span>
+                            </div>
+                            <div>
+                                <h5 style="margin: 0; color: white; font-size: 18px;">{{ request.GET.username|default:"User" }}</h5>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 12px;">
+                                    Room: {{ request.GET.room_name|default:"Chat" }} • Connected
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="user-count me-3" id="userInfo">
+                            <i class="bi bi-person-circle"></i> <span id="currentUsername"></span>
+                        </span>
+                        <button class="btn btn-light btn-sm me-2" onclick="copyRoomCode()" title="Copy Room Code">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="/"><i class="bi bi-house me-2"></i>Home</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="refreshChat()"><i class="bi bi-arrow-clockwise me-2"></i>Refresh</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><span class="dropdown-item-text text-muted small">Room: <code id="menuAccessCode">...</code></span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages Area with WhatsApp Background -->
+        <div class="chat-messages" id="messagesContainer">
+            <div id="loadingMessages" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                Loading messages...
+            </div>
+            <div id="messagesArea"></div>
+            
+            <!-- Welcome Message -->
+            <div id="welcomeMessage" class="d-none">
+                <div class="text-center py-4">
+                    <div class="bg-white bg-opacity-80 rounded-pill px-3 py-2 d-inline-block">
+                        <small class="text-muted">
+                            <i class="bi bi-shield-check text-success"></i>
+                            Messages are end-to-end encrypted. Only you and participants in this chat can read them.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message Input Area with WhatsApp Style -->
+        <div class="chat-input-area">
+            <div class="container-fluid">
+                <form id="messageForm" class="d-flex align-items-end">
+                    <div class="flex-grow-1 me-2">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-emoji-smile text-muted"></i>
+                            </span>
+                            <input type="text" id="messageInput" class="form-control border-start-0 border-end-0" 
+                                   placeholder="Type a message..." disabled 
+                                   style="border-left: none; border-right: none;">
+                            <span class="input-group-text bg-white border-start-0">
+                                <i class="bi bi-paperclip text-muted"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <button type="submit" id="sendButton" class="btn btn-success rounded-circle p-2" 
+                            disabled title="Send message" style="width: 45px; height: 45px;">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Status Indicator -->
+    <div id="connectionIndicator" class="connection-status connecting d-none">
+        <i class="bi bi-wifi"></i> Connecting...
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chat JavaScript -->
+        <script src="{% static 'js/chat_fixed.js' %}"></script>
+</body>
+</html>
+    
+    <script>
+        // Initialize chat when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Immediately update header with URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const username = urlParams.get('username');
+            const roomName = urlParams.get('room_name');
+            
+            if (username) {
+                console.log('Setting username immediately:', username);
+                const usernameElements = document.querySelectorAll('#currentUsername');
+                usernameElements.forEach(el => {
+                    el.textContent = username;
+                    el.style.color = 'white';
+                });
+            }
+            
+            if (roomName) {
+                console.log('Setting room name immediately:', roomName);
+                const roomElements = document.querySelectorAll('#roomName');
+                roomElements.forEach(el => {
+                    el.textContent = roomName;
+                    el.style.color = 'rgba(255,255,255,0.8)';
+                });
+            }
+            
+            // Set random emoji immediately
+            const emojis = ['🎮', '🚀', '⭐', '🌟', '💫', '🦄', '🐱', '🐶', '🔥', '✨'];
+            const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+            const avatarEl = document.getElementById('userAvatar');
+            if (avatarEl) {
+                avatarEl.textContent = randomEmoji;
+                console.log('Avatar set to:', randomEmoji);
+            }
+            
+            // Then initialize chat
+            initializeChat();
+        });
+
+        // Copy room code function with enhanced feedback
+        function copyRoomCode() {
+            const accessCode = document.getElementById('roomAccessCode').textContent;
+            navigator.clipboard.writeText(accessCode).then(function() {
+                // Show success feedback
+                showTemporaryMessage('Room code copied to clipboard!', 'success');
+            }).catch(function() {
+                // Fallback for older browsers
+                const tempInput = document.createElement('input');
+                tempInput.value = accessCode;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showTemporaryMessage('Room code copied!', 'success');
+            });
+        }
+
+        // Refresh chat function
+        function refreshChat() {
+            location.reload();
+        }
+
+        // Show temporary message function
+        function showTemporaryMessage(message, type = 'info') {
+            const indicator = document.getElementById('connectionIndicator');
+            indicator.className = `connection-status ${type}`;
+            indicator.innerHTML = `<i class="bi bi-check-circle"></i> ${message}`;
+            indicator.classList.remove('d-none');
+            
+            setTimeout(() => {
+                indicator.classList.add('d-none');
+            }, 3000);
+        }
+
+        // Update connection status display
+        function updateConnectionStatus(status) {
+            const statusElement = document.getElementById('connectionStatus');
+            const indicator = document.getElementById('connectionIndicator');
+            
+            switch(status) {
+                case 'connected':
+                    statusElement.innerHTML = '<i class="bi bi-circle-fill text-success"></i> Connected';
+                    indicator.className = 'connection-status connected';
+                    indicator.innerHTML = '<i class="bi bi-wifi"></i> Connected';
+                    indicator.classList.remove('d-none');
+                    setTimeout(() => indicator.classList.add('d-none'), 2000);
+                    break;
+                case 'disconnected':
+                    statusElement.innerHTML = '<i class="bi bi-circle text-danger"></i> Disconnected';
+                    indicator.className = 'connection-status disconnected';
+                    indicator.innerHTML = '<i class="bi bi-wifi-off"></i> Disconnected';
+                    indicator.classList.remove('d-none');
+                    break;
+                case 'connecting':
+                    statusElement.innerHTML = '<i class="bi bi-circle text-warning"></i> Connecting...';
+                    indicator.className = 'connection-status connecting';
+                    indicator.innerHTML = '<i class="bi bi-wifi"></i> Connecting...';
+                    indicator.classList.remove('d-none');
+                    break;
+            }
+        }
+
+        // Update room info in multiple places
+        function updateRoomInfo(roomName, accessCode) {
+            document.getElementById('roomName').textContent = roomName;
+            document.getElementById('roomAccessCode').textContent = accessCode;
+            document.getElementById('menuAccessCode').textContent = accessCode;
+            document.title = `${roomName} - ConvoCode`;
+        }
+
+        // Message display with WhatsApp styling
+        function displayMessage(message, isOwn = false) {
+            const messagesArea = document.getElementById('messagesArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-bubble ${isOwn ? 'message-sent' : 'message-received'}`;
+            
+            const time = new Date(message.timestamp || Date.now()).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${!isOwn ? `<div class="message-author">${message.author || 'Unknown'}</div>` : ''}
+                    <div class="message-text">${message.content || message.message || ''}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            
+            messagesArea.appendChild(messageDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+            
+            // Show welcome message if this is the first message
+            if (messagesArea.children.length === 1) {
+                document.getElementById('welcomeMessage').classList.remove('d-none');
+            }
+        }
+
+        // Enhanced keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.getElementById('messageInput').blur();
+            }
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                refreshChat();
+            }
+        });
+
+        // Auto-resize input on mobile
+        const messageInput = document.getElementById('messageInput');
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+    </script>
+</body>
+</html>

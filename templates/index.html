@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConvoCode - Real-Time Chat</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    {% load static %}
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body class="bg-gradient">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-chat-dots-fill"></i> ConvoCode
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/admin/" target="_blank">
+                    <i class="bi bi-gear"></i> Admin
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <!-- Hero Section -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-lg-8 text-center">
+                <div class="hero-section">
+                    <h1 class="display-3 fw-bold text-primary mb-3">
+                        Welcome to <span class="text-gradient">ConvoCode</span>
+                    </h1>
+                    <p class="lead text-muted mb-4">
+                        Connect instantly with friends and colleagues through secure, code-based chat rooms
+                    </p>
+                    <div class="hero-features">
+                        <span class="badge bg-primary-subtle text-primary me-2 fs-6">
+                            <i class="bi bi-lightning-charge"></i> Instant Messaging
+                        </span>
+                        <span class="badge bg-success-subtle text-success me-2 fs-6">
+                            <i class="bi bi-shield-check"></i> Secure Rooms
+                        </span>
+                        <span class="badge bg-info-subtle text-info fs-6">
+                            <i class="bi bi-device-ssd"></i> No Registration
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Container -->
+        <div id="alertContainer" class="mb-4"></div>
+
+        <div class="row g-4">
+            <!-- Create Room Section -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-lg h-100 card-hover">
+                    <div class="card-header bg-gradient-primary text-white border-0">
+                        <h4 class="card-title mb-0">
+                            <i class="bi bi-plus-circle-fill"></i> Create New Room
+                        </h4>
+                        <small class="opacity-75">Start a new conversation</small>
+                    </div>
+                    <div class="card-body p-4">
+                        {% csrf_token %}
+                        <form id="createRoomForm">
+                            <div class="mb-3">
+                                <label for="roomName" class="form-label fw-semibold">Room Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-hash text-primary"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="roomName" 
+                                           placeholder="e.g., Team Meeting, Study Group" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+                                <i class="bi bi-plus-lg"></i> Create Room
+                            </button>
+                        </form>
+                        
+                        <!-- Room Created Success -->
+                        <div id="roomCreated" class="d-none">
+                            <div class="alert alert-success border-0 shadow-sm">
+                                <h6 class="alert-heading">
+                                    <i class="bi bi-check-circle-fill"></i> Room Created Successfully!
+                                </h6>
+                                <p class="mb-2">Your room access code:</p>
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control bg-light fw-bold text-center fs-4" 
+                                           id="accessCodeDisplay" readonly>
+                                    <button class="btn btn-outline-success" type="button" onclick="copyAccessCode()">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                                <div class="d-grid">
+                                    <button class="btn btn-success" onclick="quickJoinRoom()">
+                                        <i class="bi bi-arrow-right-circle"></i> Join Your Room
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Join Room Section -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-lg h-100 card-hover">
+                    <div class="card-header bg-gradient-success text-white border-0">
+                        <h4 class="card-title mb-0">
+                            <i class="bi bi-box-arrow-in-right"></i> Join Existing Room
+                        </h4>
+                        <small class="opacity-75">Enter a room code to join</small>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="joinRoomForm">
+                            <div class="mb-3">
+                                <label for="accessCode" class="form-label fw-semibold">Access Code</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-key text-success"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg text-uppercase" 
+                                           id="accessCode" placeholder="8-CHARACTER CODE" required maxlength="8">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="username" class="form-label fw-semibold">Your Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-person text-success"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="username" 
+                                           placeholder="Enter your display name" required maxlength="50">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="bi bi-arrow-right-circle"></i> Join Room
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Rooms Section -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-lg">
+                    <div class="card-header bg-gradient-info text-white border-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-0">
+                                <i class="bi bi-chat-left-dots-fill"></i> Active Rooms
+                            </h4>
+                            <button class="btn btn-light btn-sm" onclick="refreshRooms()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
+                        <small class="opacity-75">Recent rooms you can join</small>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="loadingRooms" class="text-center p-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2 text-muted">Loading available rooms...</p>
+                        </div>
+                        <div id="roomsList" class="d-none">
+                            <!-- Rooms will be loaded here -->
+                        </div>
+                        <div id="noRooms" class="d-none text-center p-4">
+                            <i class="bi bi-chat-square-dots text-muted" style="font-size: 3rem;"></i>
+                            <h5 class="text-muted mt-3">No Active Rooms</h5>
+                            <p class="text-muted">Be the first to create a room!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-lg bg-gradient-secondary">
+                    <div class="card-body p-5">
+                        <h4 class="text-center mb-4 text-white">
+                            <i class="bi bi-star-fill text-warning"></i> Why Choose ConvoCode?
+                        </h4>
+                        <div class="row text-center">
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon">
+                                    <i class="bi bi-lightning-charge-fill text-warning" style="font-size: 2.5rem;"></i>
+                                </div>
+                                <h6 class="mt-3 text-white">Lightning Fast</h6>
+                                <small class="text-white-50">Real-time messaging with WebSocket technology</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon">
+                                    <i class="bi bi-shield-check text-success" style="font-size: 2.5rem;"></i>
+                                </div>
+                                <h6 class="mt-3 text-white">Secure & Private</h6>
+                                <small class="text-white-50">Room-based access with unique codes</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon">
+                                    <i class="bi bi-phone text-info" style="font-size: 2.5rem;"></i>
+                                </div>
+                                <h6 class="mt-3 text-white">Mobile Friendly</h6>
+                                <small class="text-white-50">Works perfectly on all devices</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon">
+                                    <i class="bi bi-rocket text-danger" style="font-size: 2.5rem;"></i>
+                                </div>
+                                <h6 class="mt-3 text-white">No Setup Required</h6>
+                                <small class="text-white-50">Start chatting immediately, no registration needed</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        let currentAccessCode = null;
+
+        // Function to get CSRF cookie
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Load available rooms on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAvailableRooms();
+        });
+
+        // Show alert function
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-${getAlertIcon(type)}"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            alertContainer.innerHTML = alertHTML;
+            
+            setTimeout(() => {
+                const alertElement = alertContainer.querySelector('.alert');
+                if (alertElement) {
+                    const alert = new bootstrap.Alert(alertElement);
+                    alert.close();
+                }
+            }, 5000);
+        }
+
+        function getAlertIcon(type) {
+            const icons = {
+                'success': 'check-circle-fill',
+                'danger': 'exclamation-triangle-fill',
+                'warning': 'exclamation-triangle-fill',
+                'info': 'info-circle-fill'
+            };
+            return icons[type] || 'info-circle-fill';
+        }
+
+        // Load available rooms
+        async function loadAvailableRooms() {
+            try {
+                const response = await fetch(`${API_BASE}/api/rooms/available/`);
+                if (response.ok) {
+                    const rooms = await response.json();
+                    displayRooms(rooms);
+                } else {
+                    document.getElementById('loadingRooms').classList.add('d-none');
+                    document.getElementById('noRooms').classList.remove('d-none');
+                }
+            } catch (error) {
+                document.getElementById('loadingRooms').classList.add('d-none');
+                document.getElementById('noRooms').classList.remove('d-none');
+            }
+        }
+
+        // Display rooms without showing access codes for security
+        function displayRooms(rooms) {
+            const loadingElement = document.getElementById('loadingRooms');
+            const roomsListElement = document.getElementById('roomsList');
+            const noRoomsElement = document.getElementById('noRooms');
+
+            loadingElement.classList.add('d-none');
+
+            if (rooms.length === 0) {
+                noRoomsElement.classList.remove('d-none');
+                return;
+            }
+
+            let roomsHTML = '';
+            rooms.forEach(room => {
+                const timeAgo = getTimeAgo(new Date(room.created_at));
+                const statusBadge = room.is_active ? 
+                    '<span class="badge bg-success"><i class="bi bi-circle-fill"></i> Active</span>' :
+                    '<span class="badge bg-secondary"><i class="bi bi-circle"></i> New</span>';
+
+                roomsHTML += `
+                    <div class="border-bottom p-3 room-item" style="cursor: pointer;" onclick="showJoinModal('${room.access_code}', '${room.name}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 fw-semibold"># ${room.name}</h6>
+                                <div class="d-flex align-items-center text-muted small">
+                                    <i class="bi bi-chat-dots me-1"></i>
+                                    <span class="me-3">${room.message_count} messages</span>
+                                    <i class="bi bi-clock me-1"></i>
+                                    <span class="me-3">${timeAgo}</span>
+                                    <i class="bi bi-people me-1"></i>
+                                    <span>Public Room</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                ${statusBadge}
+                                <button class="btn btn-outline-primary btn-sm ms-2" onclick="event.stopPropagation(); showJoinModal('${room.access_code}', '${room.name}')">
+                                    <i class="bi bi-arrow-right"></i> Join
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            roomsListElement.innerHTML = roomsHTML;
+            roomsListElement.classList.remove('d-none');
+        }
+
+        // Get time ago string
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffInMinutes = Math.floor((now - date) / (1000 * 60));
+            
+            if (diffInMinutes < 1) return 'Just now';
+            if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+            
+            const diffInHours = Math.floor(diffInMinutes / 60);
+            if (diffInHours < 24) return `${diffInHours}h ago`;
+            
+            const diffInDays = Math.floor(diffInHours / 24);
+            return `${diffInDays}d ago`;
+        }
+
+        // Show join modal instead of direct room code access
+        function showJoinModal(accessCode, roomName) {
+            // Create modal HTML with access code requirement
+            const modalHTML = `
+                <div class="modal fade" id="joinRoomModal" tabindex="-1" aria-labelledby="joinRoomModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg">
+                            <div class="modal-header bg-gradient-primary text-white border-0">
+                                <h5 class="modal-title" id="joinRoomModalLabel">
+                                    <i class="bi bi-box-arrow-in-right"></i> Join "${roomName}"
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="text-center mb-4">
+                                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 d-inline-block mb-3">
+                                        <i class="bi bi-shield-lock-fill text-primary" style="font-size: 2rem;"></i>
+                                    </div>
+                                    <h6 class="fw-bold">Enter Room Access Code</h6>
+                                    <p class="text-muted">You need the access code to join this room. Ask the room creator for the code.</p>
+                                </div>
+                                
+                                <form id="modalJoinForm">
+                                    <div class="mb-3">
+                                        <label for="modalAccessCode" class="form-label fw-semibold">Access Code</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light">
+                                                <i class="bi bi-key text-primary"></i>
+                                            </span>
+                                            <input type="text" class="form-control form-control-lg text-uppercase text-center" 
+                                                   id="modalAccessCode" placeholder="8-CHARACTER CODE" required maxlength="8"
+                                                   style="letter-spacing: 2px; font-family: monospace;">
+                                        </div>
+                                        <div class="form-text">Enter the 8-character room access code</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="modalUsername" class="form-label fw-semibold">Your Display Name</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light">
+                                                <i class="bi bi-person text-primary"></i>
+                                            </span>
+                                            <input type="text" class="form-control form-control-lg" id="modalUsername" 
+                                                   placeholder="Enter your name" required maxlength="50" autocomplete="name">
+                                        </div>
+                                        <div class="form-text">This name will be visible to other participants</div>
+                                    </div>
+                                    
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-primary btn-lg">
+                                            <i class="bi bi-arrow-right-circle"></i> Verify & Join Room
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if present
+            const existingModal = document.getElementById('joinRoomModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to page
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('joinRoomModal'));
+            modal.show();
+            
+            // Handle form submission
+            document.getElementById('modalJoinForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const enteredCode = document.getElementById('modalAccessCode').value.trim().toUpperCase();
+                const username = document.getElementById('modalUsername').value.trim();
+                
+                if (!enteredCode || !username) {
+                    showCardMessage('Please fill in all fields.', 'warning', 'Missing Information');
+                    return;
+                }
+
+                if (enteredCode.length !== 8) {
+                    showCardMessage('Access code must be 8 characters long.', 'warning', 'Invalid Code');
+                    return;
+                }
+
+                                try {
+                                    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                                                      getCookie('csrftoken');
+                                    const response = await fetch(`${API_BASE}/api/rooms/join/`, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'X-CSRFToken': csrfToken,
+                                        },
+                                        credentials: 'include',
+                                        body: JSON.stringify({ access_code: enteredCode })
+                                    });                    if (response.ok) {
+                        const data = await response.json();
+                        modal.hide();
+                        window.location.href = `/chat/?access_code=${enteredCode}&username=${encodeURIComponent(username)}&room_name=${encodeURIComponent(data.name)}`;
+                    } else {
+                        showCardMessage('Invalid access code. Please check and try again.', 'danger', 'Access Denied');
+                    }
+                } catch (error) {
+                    showCardMessage('Network error. Please check your connection.', 'danger', 'Connection Error');
+                }
+            });
+            
+            // Auto-uppercase access code input
+            document.getElementById('modalAccessCode').addEventListener('input', function(e) {
+                e.target.value = e.target.value.toUpperCase();
+            });
+            
+            // Focus on access code input when modal is shown
+            document.getElementById('joinRoomModal').addEventListener('shown.bs.modal', function() {
+                document.getElementById('modalAccessCode').focus();
+            });
+        }
+
+        // Fill access code in join form (keep for manual entry)
+        function fillAccessCode(code) {
+            document.getElementById('accessCode').value = code;
+            document.getElementById('username').focus();
+        }
+
+        // Show card-based success message
+        function showCardMessage(message, type = 'success', title = '') {
+            const alertContainer = document.getElementById('alertContainer');
+            
+            const cardHTML = `
+                <div class="card border-0 shadow-sm alert-card" style="animation: slideInDown 0.3s ease-out;">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="rounded-circle p-2 ${getCardIconBg(type)}">
+                                    <i class="bi ${getCardIcon(type)} text-white"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                ${title ? `<h6 class="card-title mb-1">${title}</h6>` : ''}
+                                <p class="card-text mb-0">${message}</p>
+                            </div>
+                            <button type="button" class="btn-close" onclick="this.closest('.alert-card').remove()"></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            alertContainer.innerHTML = cardHTML;
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                const alertCard = alertContainer.querySelector('.alert-card');
+                if (alertCard) {
+                    alertCard.style.animation = 'slideOutUp 0.3s ease-in';
+                    setTimeout(() => alertCard.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        function getCardIcon(type) {
+            const icons = {
+                'success': 'bi-check-circle-fill',
+                'danger': 'bi-exclamation-triangle-fill',
+                'warning': 'bi-exclamation-triangle-fill',
+                'info': 'bi-info-circle-fill'
+            };
+            return icons[type] || 'bi-info-circle-fill';
+        }
+
+        function getCardIconBg(type) {
+            const backgrounds = {
+                'success': 'bg-success',
+                'danger': 'bg-danger',
+                'warning': 'bg-warning',
+                'info': 'bg-info'
+            };
+            return backgrounds[type] || 'bg-info';
+        }
+
+        // Quick join room with code and name (now opens modal)
+        function quickJoinRoomWithCode(code, name) {
+            showJoinModal(code, name);
+        }
+
+        // Refresh rooms
+        function refreshRooms() {
+            document.getElementById('roomsList').classList.add('d-none');
+            document.getElementById('noRooms').classList.add('d-none');
+            document.getElementById('loadingRooms').classList.remove('d-none');
+            loadAvailableRooms();
+        }
+
+        // Create Room Form Handler
+        document.getElementById('createRoomForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const roomName = document.getElementById('roomName').value.trim();
+            if (!roomName) {
+                showCardMessage('Please enter a room name.', 'warning', 'Missing Information');
+                return;
+            }
+
+            // Get CSRF token
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                              getCookie('csrftoken');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/rooms/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ name: roomName })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    currentAccessCode = data.access_code;
+                    document.getElementById('accessCodeDisplay').value = data.access_code;
+                    document.getElementById('roomCreated').classList.remove('d-none');
+                    document.getElementById('createRoomForm').reset();
+                    showCardMessage(`Room "${roomName}" created successfully!`, 'success', 'Room Created!');
+                    
+                    // Refresh available rooms
+                    setTimeout(refreshRooms, 1000);
+                } else {
+                    showCardMessage('Failed to create room. Please try again.', 'danger', 'Error');
+                }
+            } catch (error) {
+                showCardMessage('Network error. Please check your connection.', 'danger', 'Connection Error');
+            }
+        });
+
+        // Join Room Form Handler
+        document.getElementById('joinRoomForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const accessCode = document.getElementById('accessCode').value.trim().toUpperCase();
+            const username = document.getElementById('username').value.trim();
+            
+            if (!accessCode || !username) {
+                showCardMessage('Please fill in all fields.', 'warning', 'Missing Information');
+                return;
+            }
+
+            if (accessCode.length !== 8) {
+                showCardMessage('Access code must be 8 characters long.', 'warning', 'Invalid Code');
+                return;
+            }
+
+            try {
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                                  getCookie('csrftoken');
+                const response = await fetch(`${API_BASE}/api/rooms/join/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ access_code: accessCode })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = `/chat/?access_code=${accessCode}&username=${encodeURIComponent(username)}&room_name=${encodeURIComponent(data.name)}`;
+                } else {
+                    showCardMessage('Room not found. Please check the access code.', 'danger', 'Room Not Found');
+                }
+            } catch (error) {
+                showCardMessage('Network error. Please check your connection.', 'danger', 'Connection Error');
+            }
+        });
+
+        // Copy access code function
+        function copyAccessCode() {
+            const accessCodeInput = document.getElementById('accessCodeDisplay');
+            accessCodeInput.select();
+            document.execCommand('copy');
+            showCardMessage('Access code copied to clipboard!', 'info', 'Copied!');
+        }
+
+        // Quick join created room
+        function quickJoinRoom() {
+            if (currentAccessCode) {
+                const username = prompt('Enter your username to join the room:');
+                if (username && username.trim()) {
+                    const roomName = document.getElementById('roomName').value || 'Chat Room';
+                    window.location.href = `/chat/?access_code=${currentAccessCode}&username=${encodeURIComponent(username.trim())}&room_name=${encodeURIComponent(roomName)}`;
+                }
+            }
+        }
+
+        // Auto-uppercase access code input
+        document.getElementById('accessCode').addEventListener('input', function(e) {
+            e.target.value = e.target.value.toUpperCase();
+        });
+
+        // Add hover effects
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card-hover');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px)';
+                });
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
